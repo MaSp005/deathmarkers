@@ -30,17 +30,20 @@ fn parse_bool_from_param(
 }
 
 fn submission_from_json(value: impl Deref<Target = Value>) -> Result<SubmissionDeath, String> {
-    let practice = value.get("practice").map(|p| p.as_bool()).flatten();
-    let x = value.get("x").map(|p| p.as_f64()).flatten();
-    let y = value.get("y").map(|p| p.as_f64()).flatten();
-    let percentage = value.get("percentage").map(|p| p.as_u64()).flatten();
+    let practice = value.get("practice").and_then(|p| p.as_bool());
+    let x = value.get("x").and_then(|p| p.as_f64());
+    let y = value.get("y").and_then(|p| p.as_f64());
+    let percentage = value.get("percentage").and_then(|p| p.as_u64());
 
-    if x.is_some() && y.is_some() && percentage.is_some() {
+    if let Some(x) = x
+        && let Some(y) = y
+        && let Some(percentage) = percentage
+    {
         Ok(SubmissionDeath::new(
             practice.unwrap_or(false),
-            x.unwrap() as f32,
-            y.unwrap() as f32,
-            percentage.unwrap() as i16,
+            x as f32,
+            y as f32,
+            percentage as i16,
         ))
     } else {
         Err("x, y or percentage not passed correctly.".to_owned())
@@ -52,7 +55,7 @@ fn join_errs(a: &Result<impl Debug, String>, b: &Result<impl Debug, String>) -> 
         (false, false) => Ok(()),
         (false, true) => Err(b.as_ref().unwrap_err().clone()),
         (true, false) => Err(a.as_ref().unwrap_err().clone()),
-        (true, true) => Err(a.as_ref().unwrap_err().clone() + "\n" + &b.as_ref().unwrap_err()),
+        (true, true) => Err(a.as_ref().unwrap_err().clone() + "\n" + b.as_ref().unwrap_err()),
     }
 }
 
@@ -69,32 +72,32 @@ fn get_query(platformer: bool, practice: bool) -> &'static str {
     }
 }
 
-const ANALYSIS_QUERY: &'static str = "SELECT userident,levelversion,practice,x,y,percentage \
+const ANALYSIS_QUERY: &str = "SELECT userident,levelversion,practice,x,y,percentage \
     FROM format1 WHERE levelid = $1;";
 
 #[derive(Debug, PartialEq)]
 pub enum ResponseType {
-    CSV,
+    Csv,
     Binary,
 }
 impl ResponseType {
     fn parse_from_param(val: Option<&String>) -> Result<ResponseType, String> {
         let val = match val {
-            None => return Ok(ResponseType::CSV),
+            None => return Ok(ResponseType::Csv),
             Some(s) => s,
         };
 
         match val.as_str() {
-            "csv" => Ok(ResponseType::CSV),
+            "csv" => Ok(ResponseType::Csv),
             "bin" => Ok(ResponseType::Binary),
-            _other => Err(format!("Invalid response parameter")),
+            _other => Err("Invalid response parameter".to_owned()),
         }
     }
 }
 impl core::fmt::Display for ResponseType {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ResponseType::CSV => f.write_str("csv"),
+            ResponseType::Csv => f.write_str("csv"),
             ResponseType::Binary => f.write_str("bin"),
         }
     }
@@ -118,13 +121,11 @@ impl ListParams {
         errs = join_errs(&errs, &response);
         errs = join_errs(&errs, &practice);
 
-        errs.and_then(|_| {
-            Ok(ListParams {
-                level_id: level_id.unwrap(),
-                platformer: platformer.unwrap(),
-                practice: practice.unwrap(),
-                response: response.unwrap(),
-            })
+        errs.map(|_| ListParams {
+            level_id: level_id.unwrap(),
+            platformer: platformer.unwrap(),
+            practice: practice.unwrap(),
+            response: response.unwrap(),
         })
     }
     pub fn query(&self) -> (&'static str, i64) {
@@ -151,11 +152,9 @@ impl AnalysisParams {
         let level_id = parse_level_id_from_param(query.get("levelid"));
         let response = ResponseType::parse_from_param(query.get("response"));
 
-        join_errs(&level_id, &response).and_then(|_| {
-            Ok(AnalysisParams {
-                level_id: level_id.unwrap(),
-                response: response.unwrap(),
-            })
+        join_errs(&level_id, &response).map(|_| AnalysisParams {
+            level_id: level_id.unwrap(),
+            response: response.unwrap(),
         })
     }
     pub fn query(&self) -> (&'static str, i64) {
@@ -178,17 +177,16 @@ impl SubmissionPayload {
                 .parse()
                 .map_err(|_| "levelid incorrectly formatted".to_owned()),
             None => {
-                let body_lid = payload.get("levelid");
-                if body_lid.is_none() {
-                    Err("levelid not provided as parameter nor in body".to_owned())
-                } else {
-                    match body_lid.unwrap() {
+                if let Some(levelid) = payload.get("levelid") {
+                    match levelid {
                         Value::Number(v) => match v.as_u64() {
                             Some(u) => Ok(u),
                             None => return Err("levelid must be a positive integer".to_owned()),
                         },
                         _ => return Err("levelid must be a positive integer".to_owned()),
                     }
+                } else {
+                    Err("levelid not provided as parameter nor in body".to_owned())
                 }
             }
         };
@@ -225,8 +223,8 @@ impl SubmissionPayload {
             }
 
             None => {
-                let playername = payload.get("playername").map(|p| p.as_str()).flatten();
-                let userid = payload.get("userid").map(|i| i.as_u64()).flatten();
+                let playername = payload.get("playername").and_then(|p| p.as_str());
+                let userid = payload.get("userid").and_then(|i| i.as_u64());
                 if playername.and(userid).is_none() {
                     Err(
                         "If userident is not provided, playername and userid must be \
@@ -247,7 +245,7 @@ impl SubmissionPayload {
         };
 
         let deaths: Result<Vec<SubmissionDeath>, String> =
-            if let Some(array) = payload.get("deaths").map(|d| d.as_array()).flatten() {
+            if let Some(array) = payload.get("deaths").and_then(|d| d.as_array()) {
                 let mut deaths = Vec::with_capacity(array.len());
                 let mut first_err = Ok(());
                 for (i, value) in array.iter().enumerate() {
@@ -271,8 +269,8 @@ impl SubmissionPayload {
         errs = join_errs(&errs, &userident);
         errs = join_errs(&errs, &deaths);
 
-        errs.and_then(|_| {
-            Ok(SubmissionPayload(
+        errs.map(|_| {
+            SubmissionPayload(
                 SubmissionMetadata::new(
                     levelid.unwrap() as u32,
                     format.unwrap(),
@@ -281,7 +279,7 @@ impl SubmissionPayload {
                 )
                 .unwrap(),
                 deaths.unwrap(),
-            ))
+            )
         })
     }
 }
@@ -419,10 +417,10 @@ mod test {
 
     #[test]
     fn test_parse_response_type() {
-        assert_eq!(ResponseType::parse_from_param(None), Ok(ResponseType::CSV));
+        assert_eq!(ResponseType::parse_from_param(None), Ok(ResponseType::Csv));
         assert_eq!(
             ResponseType::parse_from_param(Some(&"csv".to_owned())),
-            Ok(ResponseType::CSV)
+            Ok(ResponseType::Csv)
         );
         assert_eq!(
             ResponseType::parse_from_param(Some(&"bin".to_owned())),
@@ -444,7 +442,7 @@ mod test {
                 level_id: 1,
                 platformer: true,
                 practice: true,
-                response: ResponseType::CSV,
+                response: ResponseType::Csv,
             })
         );
 
@@ -457,7 +455,7 @@ mod test {
                 level_id: 1,
                 platformer: false,
                 practice: true,
-                response: ResponseType::CSV,
+                response: ResponseType::Csv,
             })
         );
 
@@ -471,7 +469,7 @@ mod test {
                 level_id: 1,
                 platformer: false,
                 practice: true,
-                response: ResponseType::CSV,
+                response: ResponseType::Csv,
             })
         );
 
@@ -499,7 +497,7 @@ mod test {
                 level_id: 1,
                 platformer: false,
                 practice: false,
-                response: ResponseType::CSV,
+                response: ResponseType::Csv,
             })
         );
 
@@ -548,7 +546,7 @@ mod test {
             ),])),
             Ok(AnalysisParams {
                 level_id: 1,
-                response: ResponseType::CSV,
+                response: ResponseType::Csv,
             })
         );
 
@@ -561,7 +559,7 @@ mod test {
             ])),
             Ok(AnalysisParams {
                 level_id: 1,
-                response: ResponseType::CSV,
+                response: ResponseType::Csv,
             })
         );
 

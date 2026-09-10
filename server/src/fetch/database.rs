@@ -8,7 +8,7 @@ use crate::{
 use async_trait::async_trait;
 use bytes::Bytes;
 use sqlx::{PgPool, postgres::PgPoolOptions, query, raw_sql};
-use std::iter::repeat;
+use std::iter::repeat_n;
 
 const SCHEMA: &str = include_str!("../../schema.sql");
 
@@ -17,10 +17,10 @@ pub struct DatabaseFetcher {
     salt: bool,
 }
 impl DatabaseFetcher {
-    pub async fn new(url: &String, salt: bool) -> Self {
+    pub async fn new(url: &str, salt: bool) -> Self {
         println!("Connecting to the database...");
         let pool = PgPoolOptions::new()
-            .connect(&url)
+            .connect(url)
             .await
             .expect("Failed to connect to DB");
         raw_sql(SCHEMA).execute(&pool).await.expect("Schema failed");
@@ -48,11 +48,11 @@ impl Fetcher for DatabaseFetcher {
         if q.platformer {
             self.fetch_list_platformer(q)
                 .await
-                .map_err(|e| WrappedError::Database(e))
+                .map_err(WrappedError::Database)
         } else {
             self.fetch_list_normal(q)
                 .await
-                .map_err(|e| WrappedError::Database(e))
+                .map_err(WrappedError::Database)
         }
     }
 
@@ -62,7 +62,7 @@ impl Fetcher for DatabaseFetcher {
             .bind(levelid)
             .fetch_all(&self.pool)
             .await
-            .map_err(|e| WrappedError::Database(e))?;
+            .map_err(WrappedError::Database)?;
         let salt = rand::random_iter::<char>().take(10).collect::<String>();
         Ok(create_binary_response_analysis(
             &deaths,
@@ -77,19 +77,16 @@ impl Fetcher for DatabaseFetcher {
     ) -> Result<(), WrappedError> {
         let qs = metadata.get_insert_query();
 
-        let userident: Vec<String> = repeat(metadata.userident.clone())
-            .take(deaths.len())
+        let userident: Vec<String> = repeat_n(metadata.userident.clone(), deaths.len())
             .collect();
-        let levelid: Vec<i32> = repeat(metadata.level_id as i32)
-            .take(deaths.len())
+        let levelid: Vec<i32> = repeat_n(metadata.level_id as i32, deaths.len())
             .collect();
-        let levelversion: Vec<i16> = repeat(metadata.levelversion as i16)
-            .take(deaths.len())
+        let levelversion: Vec<i16> = repeat_n(metadata.levelversion as i16, deaths.len())
             .collect();
         let practice: Vec<bool> = deaths.iter().map(|d| d.practice).collect();
         let x: Vec<f64> = deaths.iter().map(|d| d.x as f64).collect();
         let y: Vec<f64> = deaths.iter().map(|d| d.y as f64).collect();
-        let percentage: Vec<i16> = deaths.iter().map(|d| d.percentage as i16).collect();
+        let percentage: Vec<i16> = deaths.iter().map(|d| d.percentage).collect();
 
         match query(qs)
             .bind(userident)

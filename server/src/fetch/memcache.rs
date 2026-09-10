@@ -13,9 +13,9 @@ const MEMCACHE_EXPIRATION: Duration = Duration::from_mins(10);
 
 struct McBytesWrapper(Bytes);
 
-impl Into<Bytes> for McBytesWrapper {
-    fn into(self) -> Bytes {
-        self.0
+impl From<McBytesWrapper> for Bytes {
+    fn from(val: McBytesWrapper) -> Self {
+        val.0
     }
 }
 impl From<Bytes> for McBytesWrapper {
@@ -74,7 +74,7 @@ impl Fetcher for MemcachedFetcher {
         let cached = self
             .memcached
             .get::<McBytesWrapper>(&key)
-            .map_err(|e| WrappedError::Memcached(e))?;
+            .map_err(WrappedError::Memcached)?;
 
         match cached {
             Some(data) => Ok(data.into()),
@@ -88,7 +88,7 @@ impl Fetcher for MemcachedFetcher {
                         MEMCACHE_EXPIRATION.as_secs() as _,
                     )
                     .map_err(|e| println!("Error setting memcached key {key}: {e}"));
-                Ok(fetched.into())
+                Ok(fetched)
             }
         }
     }
@@ -98,7 +98,7 @@ impl Fetcher for MemcachedFetcher {
         let cached = self
             .memcached
             .get::<McBytesWrapper>(&key)
-            .map_err(|e| WrappedError::Memcached(e))?;
+            .map_err(WrappedError::Memcached)?;
 
         match cached {
             Some(data) => Ok(data.into()),
@@ -112,7 +112,7 @@ impl Fetcher for MemcachedFetcher {
                         MEMCACHE_EXPIRATION.as_secs() as u32,
                     )
                     .map_err(|e| println!("Error setting memcached key {key}: {e}"));
-                Ok(fetched.into())
+                Ok(fetched)
             }
         }
     }

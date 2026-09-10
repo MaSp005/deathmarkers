@@ -5,7 +5,7 @@ pub const SHA1_LENGTH: usize = 20;
 pub type Sha1Result = [u8; SHA1_LENGTH];
 
 pub fn sha1_digest(str: &str) -> Sha1Result {
-    let mut slice = [0 as u8; SHA1_LENGTH];
+    let mut slice = [0u8; SHA1_LENGTH];
     let digest = Sha1::digest(str);
     for (idx, chunk) in slice.iter_mut().enumerate() {
         *chunk = digest[idx];
@@ -20,10 +20,8 @@ pub fn make_userident(playername: &str, userid: u64, levelid: u64) -> Sha1Result
 
 pub fn is_sha1(s: &str) -> bool {
     s.len() == SHA1_LENGTH * 2
-        && s.chars().all(|c| match c {
-            '0'..='9' | 'a'..='f' | 'A'..='F' => true,
-            _ => false,
-        })
+        && s.chars()
+            .all(|c: char| c.is_ascii_hexdigit())
 }
 
 pub fn stringify_digest(digest: Sha1Result) -> String {

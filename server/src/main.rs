@@ -69,7 +69,7 @@ async fn list(
         Ok(params) => match fetcher.fetch_list(&params).await {
             Ok(data) => Ok(match params.response {
                 ResponseType::Binary => data,
-                ResponseType::CSV => Bytes::from(transform_to_csv_list(&params, data)),
+                ResponseType::Csv => Bytes::from(transform_to_csv_list(&params, data)),
             }),
             Err(e) => {
                 println!("Error during list: {e:?}");
@@ -91,7 +91,7 @@ async fn analysis(
         Ok(params) => match fetcher.fetch_analysis(&params).await {
             Ok(data) => Ok(match params.response {
                 ResponseType::Binary => data,
-                ResponseType::CSV => Bytes::from(transform_to_csv_analysis(data)),
+                ResponseType::Csv => Bytes::from(transform_to_csv_analysis(data)),
             }),
             Err(e) => {
                 println!("Error during analysis: {e:?}");
