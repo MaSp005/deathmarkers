@@ -9,6 +9,7 @@ use digest::SHA1_LENGTH;
 use fetch::Fetcher;
 use fetch::database::DatabaseFetcher;
 use fetch::memcache::MemcachedFetcher;
+use fetch::{transform_to_csv_analysis, transform_to_csv_list};
 use params::*;
 use sha1::{Digest, Sha1};
 use std::{collections::HashMap, env, sync::Arc};
@@ -65,13 +66,19 @@ async fn list(
 ) -> Result<Bytes, (StatusCode, String)> {
     match ListParams::parse_from_query(&params) {
         Err(msg) => Err((StatusCode::BAD_REQUEST, msg)),
-        Ok(params) => fetcher.fetch_list(params).await.map_err(|e| {
-            println!("Error during list: {e:?}");
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "Retrieving Deaths failed. Try again.".to_owned(),
-            )
-        }),
+        Ok(params) => match fetcher.fetch_list(&params).await {
+            Ok(data) => Ok(match params.response {
+                ResponseType::Binary => data,
+                ResponseType::CSV => Bytes::from(transform_to_csv_list(&params, data)),
+            }),
+            Err(e) => {
+                println!("Error during list: {e:?}");
+                Err((
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "Retrieving Deaths failed. Try again.".to_owned(),
+                ))
+            }
+        },
     }
 }
 
@@ -81,13 +88,19 @@ async fn analysis(
 ) -> Result<Bytes, (StatusCode, String)> {
     match AnalysisParams::parse_from_query(&params) {
         Err(msg) => Err((StatusCode::BAD_REQUEST, msg)),
-        Ok(params) => fetcher.fetch_analysis(params).await.map_err(|e| {
-            println!("Error during analysis: {e:?}");
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "Retrieving Deaths failed. Try again.".to_owned(),
-            )
-        }),
+        Ok(params) => match fetcher.fetch_analysis(&params).await {
+            Ok(data) => Ok(match params.response {
+                ResponseType::Binary => data,
+                ResponseType::CSV => Bytes::from(transform_to_csv_analysis(data)),
+            }),
+            Err(e) => {
+                println!("Error during analysis: {e:?}");
+                Err((
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "Retrieving Deaths failed. Try again.".to_owned(),
+                ))
+            }
+        },
     }
 }
 

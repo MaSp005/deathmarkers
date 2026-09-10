@@ -69,7 +69,7 @@ impl MemcachedFetcher {
 
 #[async_trait]
 impl Fetcher for MemcachedFetcher {
-    async fn fetch_list(&self, q: ListParams) -> Result<Bytes, WrappedError> {
+    async fn fetch_list(&self, q: &ListParams) -> Result<Bytes, WrappedError> {
         let key = q.get_key();
         let cached = self
             .memcached
@@ -93,7 +93,7 @@ impl Fetcher for MemcachedFetcher {
         }
     }
 
-    async fn fetch_analysis(&self, q: AnalysisParams) -> Result<Bytes, WrappedError> {
+    async fn fetch_analysis(&self, q: &AnalysisParams) -> Result<Bytes, WrappedError> {
         let key = q.get_key();
         let cached = self
             .memcached

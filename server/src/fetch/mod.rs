@@ -1,3 +1,5 @@
+pub use self::encode::transform_to_csv_analysis;
+use self::encode::{transform_to_csv_normal, transform_to_csv_platformer};
 use crate::{
     data::{SubmissionDeath, SubmissionMetadata},
     params::{AnalysisParams, ListParams},
@@ -12,8 +14,8 @@ pub mod memcache;
 
 #[async_trait]
 pub trait Fetcher {
-    async fn fetch_list(&self, query: ListParams) -> Result<Bytes, WrappedError>;
-    async fn fetch_analysis(&self, query: AnalysisParams) -> Result<Bytes, WrappedError>;
+    async fn fetch_list(&self, query: &ListParams) -> Result<Bytes, WrappedError>;
+    async fn fetch_analysis(&self, query: &AnalysisParams) -> Result<Bytes, WrappedError>;
     async fn submit(
         &self,
         metadata: SubmissionMetadata<String>,
@@ -27,4 +29,12 @@ pub enum WrappedError {
     Database(sqlx::Error),
     #[allow(unused)]
     Memcached(MemcacheError),
+}
+
+pub fn transform_to_csv_list(query: &ListParams, data: Bytes) -> String {
+    if query.platformer {
+        transform_to_csv_platformer(data)
+    } else {
+        transform_to_csv_normal(data)
+    }
 }

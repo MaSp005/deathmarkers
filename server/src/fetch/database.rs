@@ -1,7 +1,6 @@
-use std::iter::repeat;
+use super::Fetcher;
 use super::WrappedError;
 use super::encode::*;
-use super::Fetcher;
 use crate::{
     data::{SubmissionDeath, SubmissionMetadata},
     params::{AnalysisParams, ListParams},
@@ -9,6 +8,7 @@ use crate::{
 use async_trait::async_trait;
 use bytes::Bytes;
 use sqlx::{PgPool, postgres::PgPoolOptions, query, raw_sql};
+use std::iter::repeat;
 
 const SCHEMA: &str = include_str!("../../schema.sql");
 
@@ -29,13 +29,13 @@ impl DatabaseFetcher {
         Self { pool, salt }
     }
 
-    async fn fetch_list_normal(&self, q: ListParams) -> Result<Bytes, sqlx::Error> {
+    async fn fetch_list_normal(&self, q: &ListParams) -> Result<Bytes, sqlx::Error> {
         let (qs, levelid) = q.query();
         let deaths = query(qs).bind(levelid).fetch_all(&self.pool).await?;
         Ok(create_binary_response_normal(&deaths))
     }
 
-    async fn fetch_list_platformer(&self, q: ListParams) -> Result<Bytes, sqlx::Error> {
+    async fn fetch_list_platformer(&self, q: &ListParams) -> Result<Bytes, sqlx::Error> {
         let (qs, levelid) = q.query();
         let deaths = query(qs).bind(levelid).fetch_all(&self.pool).await?;
         Ok(create_binary_response_platformer(&deaths))
@@ -44,7 +44,7 @@ impl DatabaseFetcher {
 
 #[async_trait]
 impl Fetcher for DatabaseFetcher {
-    async fn fetch_list(&self, q: ListParams) -> Result<Bytes, WrappedError> {
+    async fn fetch_list(&self, q: &ListParams) -> Result<Bytes, WrappedError> {
         if q.platformer {
             self.fetch_list_platformer(q)
                 .await
@@ -56,7 +56,7 @@ impl Fetcher for DatabaseFetcher {
         }
     }
 
-    async fn fetch_analysis(&self, q: AnalysisParams) -> Result<Bytes, WrappedError> {
+    async fn fetch_analysis(&self, q: &AnalysisParams) -> Result<Bytes, WrappedError> {
         let (qs, levelid) = q.query();
         let deaths = query(qs)
             .bind(levelid)
