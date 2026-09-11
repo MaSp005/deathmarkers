@@ -1,7 +1,6 @@
----
-title: DeathMarkers for Training
-description: DeathMarkers is a Geometry Dash mod that displays the locations where other players have failed. Here's how you can use its features to train new levels!
----
+<title>DeathMarkers for Training</title>
+<meta name="description" content="DeathMarkers is a Geometry Dash mod that displays the locations where other players have failed. Here's how you can use its features to train new levels!">
+</head>
 
 # [DeathMarkers](https://geode-sdk.org/mods/freakyrobot.deathmarkers) for Training<img alt="Banner Image" src="/banner.webp">
 

@@ -64,10 +64,13 @@ build-*/
 /cmake-build-*/
 
 # Server dir stuff
-server/target
 **.db
 config.json
 server/exclude
 server/docker-compose.yml
+server/target
+
+# Guide stuff
+guide/node_modules
 
 pdns/*.png

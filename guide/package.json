@@ -1,0 +1,24 @@
+{
+  "name": "deathmarkers-guide",
+  "version": "1.0.0",
+  "description": "Server-side of the Geometry Dash Mod Deathmarkers",
+  "main": "index.js",
+  "scripts": {
+    "build": "node build.ts"
+  },
+  "author": "masp005",
+  "license": "MIT",
+  "repository": {
+    "url": "git+https://github.com/MaSp005/deathmarkers",
+    "type": "git"
+  },
+  "dependencies": {
+    "@mdit-vue/plugin-frontmatter": "^3.0.2",
+    "markdown-it": "^14.1.1",
+    "markdown-it-anchor": "^9.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.2"
+  },
+  "type": "module"
+}
