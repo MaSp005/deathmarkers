@@ -10,14 +10,15 @@ services:
     environment:
       DATABASE_URL: "postgres://server:example@postgres/deathmarkers"
       MEMCACHED_URL: "memcache://memcached:11211"
+      EXCLUDE: "117822892,112085442,69069068,61039309,25742125,59502563"
 
   memcached:
-    image: memcached:1-alpine
+    image: docker.io/library/memcached:1-alpine
     ports:
       - "11211:11211"
 
   adminer:
-    image: adminer
+    image: docker.io/library/adminer
     restart: always
     ports:
       - "8080:8080"
@@ -26,7 +27,7 @@ services:
         condition: service_healthy
 
   postgres:
-    image: postgres:14
+    image: docker.io/library/postgres:18
     restart: always
     environment:
       POSTGRES_USER: "server"

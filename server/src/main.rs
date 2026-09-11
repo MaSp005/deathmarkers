@@ -21,12 +21,19 @@ mod fetch;
 mod params;
 
 type FetcherArc = Arc<dyn Fetcher + Sync + Send>;
+type ServerState = (FetcherArc, Arc<Vec<u32>>);
 
 #[tokio::main]
 async fn main() {
     let bind_addr = env::var("LISTEN_ADDRESS").unwrap_or(String::from("0.0.0.0:8048"));
     let db_url = env::var("DATABASE_URL").expect("DATABASE_URL must be set");
     let mc_url = env::var("MEMCACHED_URL");
+    let exclude = env::var("EXCLUDE")
+        .unwrap_or("".to_owned())
+        .split(',')
+        .filter(|str| str.len() > 0)
+        .map(|str| str.parse::<u32>().expect("EXCLUDE has invalid level id"))
+        .collect::<Vec<_>>();
     let no_salt = env::args().any(|arg| arg == "--no-salt");
 
     let fetcher: FetcherArc = {
@@ -45,7 +52,7 @@ async fn main() {
         .route("/list", get(list))
         .route("/analysis", get(analysis))
         .route("/submit", post(submit))
-        .with_state(fetcher);
+        .with_state((fetcher, Arc::new(exclude)));
 
     let listener = TcpListener::bind(bind_addr)
         .await
@@ -61,7 +68,7 @@ async fn root() -> &'static str {
 }
 
 async fn list(
-    State(fetcher): State<FetcherArc>,
+    State((fetcher, _)): State<ServerState>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Bytes, (StatusCode, String)> {
     match ListParams::parse_from_query(&params) {
@@ -83,7 +90,7 @@ async fn list(
 }
 
 async fn analysis(
-    State(fetcher): State<FetcherArc>,
+    State((fetcher, _)): State<ServerState>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Bytes, (StatusCode, String)> {
     match AnalysisParams::parse_from_query(&params) {
@@ -105,23 +112,29 @@ async fn analysis(
 }
 
 async fn submit(
-    State(fetcher): State<FetcherArc>,
+    State((fetcher, exclude)): State<ServerState>,
     Query(params): Query<HashMap<String, String>>,
     Json(payload): Json<serde_json::Value>,
 ) -> Result<StatusCode, (StatusCode, String)> {
     match SubmissionPayload::parse(params, payload) {
         Err(msg) => Err((StatusCode::BAD_REQUEST, msg)),
-        Ok(SubmissionPayload(metadata, deaths)) => match fetcher.submit(metadata, deaths).await {
-            Err(e) => {
-                println!("Error during submission: {e:?}");
-                Err((
+        Ok(SubmissionPayload(metadata, deaths)) => {
+            if exclude.contains(&metadata.level_id) {
+                Ok(StatusCode::CREATED)
+            } else {
+                match fetcher.submit(metadata, deaths).await {
+                    Err(e) => {
+                        println!("Error during submission: {e:?}");
+                        Err((
                     StatusCode::INTERNAL_SERVER_ERROR,
                     "Error writing to the database. May be due to wrongly formatted input. \
                         Try again."
                         .to_owned(),
                 ))
+                    }
+                    Ok(_) => Ok(StatusCode::CREATED),
+                }
             }
-            Ok(_) => Ok(StatusCode::CREATED),
-        },
+        }
     }
 }
