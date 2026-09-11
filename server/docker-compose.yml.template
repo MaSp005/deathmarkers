@@ -5,28 +5,16 @@ services:
     ports:
       - "8048:8048"
     depends_on:
-      postgres:
-        condition: service_healthy
+      - postgres
+      - memcached
     environment:
-      DATABASE_DRIVER: "postgres"
-      DATABASE_CONNECTION_STRING: "postgres://server:example@postgres/deathmarkers"
-      RATELIMIT_WINDOW: 10000
-      RATELIMIT_LIMIT: 3
-      RATELIMIT_SCOPE: "analysis,submit"
+      DATABASE_URL: "postgres://server:example@postgres/deathmarkers"
+      MEMCACHED_URL: "memcache://memcached:11211"
 
-  varnish:
-    image: varnish:8.0.1-alpine
-    container_name: varnish
-    volumes:
-      - "./default.vcl:/etc/varnish/default.vcl"
+  memcached:
+    image: memcached:1-alpine
     ports:
-      - "8044:80"
-    tmpfs:
-      - /var/lib/varnish/varnishd:exec
-    environment:
-      - VARNISH_SIZE=2G
-    depends_on:
-      - "deathmarkers"
+      - "11211:11211"
 
   adminer:
     image: adminer
@@ -46,11 +34,6 @@ services:
       POSTGRES_PASSWORD: "example"
     volumes:
       - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready --username=server --dbname=deathmarkers"]
-      interval: 1s
-      timeout: 5s
-      retries: 10
 
 volumes:
   pgdata:

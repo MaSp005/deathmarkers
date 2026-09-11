@@ -66,7 +66,6 @@ build-*/
 # Server dir stuff
 **.db
 config.json
-server/exclude
 server/docker-compose.yml
 server/target
 

@@ -1,0 +1,5 @@
+build:
+	docker build -t crazywall \
+		--build-arg REVISION="$(git log -1 --pretty=format:'%H')" \
+		--build-arg CREATED="$(date -Is)" \
+		.
