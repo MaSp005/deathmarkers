@@ -9,6 +9,7 @@ COPY --from=builder /usr/local/cargo/bin/deathmarkers-server /usr/local/bin/deat
 
 ENV LISTEN_ADDRESS=0.0.0.0:8048
 ENV DATABASE_URL=postgres://postgres/deathmarkers
+ENV ALLOWED_GDPS=https://www.boomlings.com/database
 
 ARG CREATED
 ARG REVISION

@@ -11,20 +11,20 @@ services:
       DATABASE_URL: "postgres://server:example@postgres/deathmarkers"
       MEMCACHED_URL: "memcache://memcached:11211"
       EXCLUDE: "117822892,112085442,69069068,61039309,25742125,59502563"
+      ALLOWED_GDPS: "https://www.boomlings.com/database"
 
   memcached:
     image: docker.io/library/memcached:1-alpine
     ports:
       - "11211:11211"
 
-  # adminer:
-  #   image: docker.io/library/adminer
-  #   restart: always
-  #   ports:
-  #     - "8080:8080"
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
+  adminer:
+    image: docker.io/library/adminer
+    restart: always
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
 
   postgres:
     image: docker.io/library/postgres:18

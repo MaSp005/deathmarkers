@@ -2,7 +2,7 @@ use axum::{
     Router,
     body::Bytes,
     extract::{Json, Query, State},
-    http::StatusCode,
+    http::{HeaderMap, StatusCode},
     routing::{get, post},
 };
 use digest::SHA1_LENGTH;
@@ -21,23 +21,27 @@ mod fetch;
 mod params;
 
 type FetcherArc = Arc<dyn Fetcher + Sync + Send>;
-type ServerState = (FetcherArc, Arc<Vec<u32>>);
+type ServerState = (FetcherArc, Arc<Vec<u32>>, String);
 
 #[tokio::main]
 async fn main() {
-    let bind_addr = env::var("LISTEN_ADDRESS").unwrap_or(String::from("0.0.0.0:8048"));
+    let bind_addr = env::var("LISTEN_ADDRESS").unwrap_or("0.0.0.0:8048".to_owned());
     let db_url = env::var("DATABASE_URL").expect("DATABASE_URL must be set");
     let mc_url = env::var("MEMCACHED_URL");
     let exclude = env::var("EXCLUDE")
         .unwrap_or("".to_owned())
         .split(',')
-        .filter(|str| str.len() > 0)
-        .map(|str| str.parse::<u32>().expect("EXCLUDE has invalid level id"))
+        .filter(|str| !str.is_empty())
+        .map(|str| {
+            str.parse::<u32>()
+                .unwrap_or_else(|_| panic!("Element in EXCLUDE has invalid level id: {str}"))
+        })
         .collect::<Vec<_>>();
-    let no_salt = env::args().any(|arg| arg == "--no-salt");
+    let do_salt = !env::args().any(|arg| arg == "--no-salt");
+    let gdps = env::var("ALLOWED_GDPS").unwrap_or("https://www.boomlings.com/database".to_owned());
 
     let fetcher: FetcherArc = {
-        let db_fetcher = DatabaseFetcher::new(&db_url, !no_salt).await;
+        let db_fetcher = DatabaseFetcher::new(&db_url, do_salt).await;
         if let Ok(mc_url) = mc_url {
             Arc::new(MemcachedFetcher::new(mc_url, db_fetcher))
         } else {
@@ -52,7 +56,7 @@ async fn main() {
         .route("/list", get(list))
         .route("/analysis", get(analysis))
         .route("/submit", post(submit))
-        .with_state((fetcher, Arc::new(exclude)));
+        .with_state((fetcher, Arc::new(exclude), gdps));
 
     let listener = TcpListener::bind(bind_addr)
         .await
@@ -68,9 +72,22 @@ async fn root() -> &'static str {
 }
 
 async fn list(
-    State((fetcher, _)): State<ServerState>,
+    State((fetcher, _, allowed_gdps)): State<ServerState>,
     Query(params): Query<HashMap<String, String>>,
+    headers: HeaderMap,
 ) -> Result<Bytes, (StatusCode, String)> {
+    if let Some(gdps) = headers.get("x-gdps") {
+        if let Ok(gdps) = gdps.to_str() {
+            if allowed_gdps != gdps {
+                return Err(gdps_error(&allowed_gdps));
+            }
+        } else {
+            return Err((
+                StatusCode::BAD_REQUEST,
+                "X-GDPS header contains invalid characters".to_owned(),
+            ));
+        }
+    }
     match ListParams::parse_from_query(&params) {
         Err(msg) => Err((StatusCode::BAD_REQUEST, msg)),
         Ok(params) => match fetcher.fetch_list(&params).await {
@@ -90,9 +107,22 @@ async fn list(
 }
 
 async fn analysis(
-    State((fetcher, _)): State<ServerState>,
+    State((fetcher, _, allowed_gdps)): State<ServerState>,
     Query(params): Query<HashMap<String, String>>,
+    headers: HeaderMap,
 ) -> Result<Bytes, (StatusCode, String)> {
+    if let Some(gdps) = headers.get("x-gdps") {
+        if let Ok(gdps) = gdps.to_str() {
+            if allowed_gdps != gdps {
+                return Err(gdps_error(&allowed_gdps));
+            }
+        } else {
+            return Err((
+                StatusCode::BAD_REQUEST,
+                "X-GDPS header contains invalid characters".to_owned(),
+            ));
+        }
+    }
     match AnalysisParams::parse_from_query(&params) {
         Err(msg) => Err((StatusCode::BAD_REQUEST, msg)),
         Ok(params) => match fetcher.fetch_analysis(&params).await {
@@ -112,10 +142,23 @@ async fn analysis(
 }
 
 async fn submit(
-    State((fetcher, exclude)): State<ServerState>,
+    State((fetcher, exclude, allowed_gdps)): State<ServerState>,
     Query(params): Query<HashMap<String, String>>,
+    headers: HeaderMap,
     Json(payload): Json<serde_json::Value>,
 ) -> Result<StatusCode, (StatusCode, String)> {
+    if let Some(gdps) = headers.get("x-gdps") {
+        if let Ok(gdps) = gdps.to_str() {
+            if allowed_gdps != gdps {
+                return Err(gdps_error(&allowed_gdps));
+            }
+        } else {
+            return Err((
+                StatusCode::BAD_REQUEST,
+                "X-GDPS header contains invalid characters".to_owned(),
+            ));
+        }
+    }
     match SubmissionPayload::parse(params, payload) {
         Err(msg) => Err((StatusCode::BAD_REQUEST, msg)),
         Ok(SubmissionPayload(metadata, deaths)) => {
@@ -126,15 +169,27 @@ async fn submit(
                     Err(e) => {
                         println!("Error during submission: {e:?}");
                         Err((
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "Error writing to the database. May be due to wrongly formatted input. \
-                        Try again."
-                        .to_owned(),
-                ))
+                            StatusCode::INTERNAL_SERVER_ERROR,
+                            "Error writing to the database. May be due to wrongly formatted input. \
+                                Try again."
+                                .to_owned(),
+                        ))
                     }
                     Ok(_) => Ok(StatusCode::CREATED),
                 }
             }
         }
     }
+}
+
+fn gdps_error(gdps: &str) -> (StatusCode, String) {
+    (
+        StatusCode::PRECONDITION_FAILED,
+        format!(
+            "You reported to be on a different GDPS than this server. To prevent collisions \
+            across GDPS, this DeathMarkers server does not accept requests from any other \
+            server than '{gdps}'. Please ask the operator of your GDPS to host a \
+            DeathMarkers server specific to your GDPS."
+        ),
+    )
 }
