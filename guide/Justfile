@@ -1,0 +1,11 @@
+assemble:
+  npm run build
+  tar cf guide.tar -C static .
+  tar rf guide.tar -C build index.html
+  tar --transform "s|training.html|training/index.html|" -rf guide.tar -C build training.html
+
+run:
+  mkdir -p /tmp/guide
+  just assemble
+  cp guide.tar /tmp/guide
+  (cd /tmp/guide; tar xf guide.tar; caddy file-server --listen 0.0.0.0:8049)

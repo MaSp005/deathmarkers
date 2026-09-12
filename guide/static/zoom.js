@@ -34,4 +34,4 @@ document.addEventListener("keypress", e => {
     link.removeAttribute("href");
     link.style.fontWeight = "bold";
   }
-})
+});
