@@ -621,3 +621,29 @@ vector<unique_ptr<DeathLocationMin>>::iterator dm::binarySearchNearestXPos(
 	return binarySearchNearestXPos(from, to, x, preferHigher);
 
 }
+
+// Stolen from https://github.com/hiimjasmine00/jasmine-tools/blob/6b6a3b00536a341791eb0de33e53b63c49baa8df/src/jasmine.cpp#L39-L61
+// Let's see if this breaks ¯\_(ツ)_/¯
+std::string dm::getGdpsUrl() {
+	static_assert(GEODE_COMP_GD_VERSION == 22081, "Incompatible GD version for dm::getGdpsUrl");
+
+	static std::string url = [] {
+		if (Loader::get()->isModLoaded("km7dev.server_api")) {
+			auto url = std::move(ServerAPIEvents::getCurrentServer().url);
+			if (!url.empty() && url != "NONE_REGISTERED") {
+				while (url.ends_with('/')) url = url.substr(0, url.size() - 1);
+				return url;
+			}
+		}
+
+		return std::string(reinterpret_cast<const char*>(base::get() +
+			GEODE_WINDOWS(0x558b70)
+			GEODE_ARM_MAC(0x77d709)
+			GEODE_INTEL_MAC(0x868df0)
+			GEODE_ANDROID64(0xeccf90)
+			GEODE_ANDROID32(0x96c0db)
+			GEODE_IOS(0x6b8cc2)
+		), 0, 34);
+	}();
+	return url;
+}

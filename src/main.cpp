@@ -67,6 +67,9 @@ class $modify(DMPlayLayer, PlayLayer) {
 		bool m_useLocal = false;
 		// Whether user settings signify only normal mode deaths should be shown
 		bool m_normalOnly = false;
+
+		// URL of the GDPS in use
+		std::string gdps;
 	};
 
 	bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
@@ -100,7 +103,7 @@ class $modify(DMPlayLayer, PlayLayer) {
 		this->m_fields->m_normalOnly = mod->getSettingValue<bool>("normal-only");
 		GhostLocation::shouldUse = mod->getSettingValue<bool>("use-ghost-cube");
 
-		log::debug("{} {} {}", storeLocalStr, this->m_level->m_stars, this->m_fields->m_useLocal);
+		this->m_fields->gdps = dm::getGdpsUrl();
 
 		// Don't even continue to list if we're not going to show them anyway
 		this->m_fields->m_willEverDraw =
@@ -161,6 +164,7 @@ class $modify(DMPlayLayer, PlayLayer) {
 		req.param("platformer", this->m_fields->m_levelProps.platformer ? "true" : "false");
 		req.param("practice", this->m_fields->m_normalOnly ? "false" : "true");
 		req.param("response", "bin");
+		req.header("X-GDPS", this->m_fields->gdps);
 		req.userAgent(HTTP_AGENT);
 		req.timeout(HTTP_TIMEOUT);
 
@@ -534,6 +538,7 @@ class $modify(DMPlayLayer, PlayLayer) {
 
 		req.header("Content-Type", "application/json");
 		req.header("Accept", "application/json");
+		req.header("X-GDPS", this->m_fields->gdps);
 
 		log::debug("Posting {} Deaths...", this->m_fields->m_submissions.size());
 		auto submitter = new Submitter(req);

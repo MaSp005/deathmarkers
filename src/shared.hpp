@@ -1,6 +1,7 @@
 #pragma once
 #include <Geode/Geode.hpp>
 #include <Geode/utils/web.hpp>
+#include "lib/ServerAPIEvents.hpp"
 #include <ctime>
 
 using namespace geode::prelude;
@@ -159,6 +160,8 @@ namespace dm {
 		vector<unique_ptr<DeathLocationMin>>::iterator from,
 		vector<unique_ptr<DeathLocationMin>>::iterator to, float x,
 		bool preferHigher);
+
+	std::string getGdpsUrl();
 
 }
 

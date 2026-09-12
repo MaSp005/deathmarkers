@@ -63,6 +63,7 @@ class $modify(DMEditorLayer, LevelEditorLayer) {
 		req.param("response", "bin");
 		req.userAgent(HTTP_AGENT);
 		req.timeout(HTTP_TIMEOUT);
+		req.header("X-GDPS", dm::getGdpsUrl());
 
 		this->m_fields->m_listener.spawn(
 			req.get(dm::makeRequestURL("analysis")),
