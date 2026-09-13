@@ -10,6 +10,9 @@ COPY --from=builder /usr/local/cargo/bin/deathmarkers-server /usr/local/bin/deat
 ENV LISTEN_ADDRESS=0.0.0.0:8048
 ENV DATABASE_URL=postgres://postgres/deathmarkers
 
+ARG CREATED
+ARG REVISION
+
 LABEL org.opencontainers.image.url="https://deathmarkers.lol/"
 LABEL org.opencontainers.image.source="https://codeberg.org/masp005/deathmarkers"
 LABEL org.opencontainers.image.title="DeathMarkers"
