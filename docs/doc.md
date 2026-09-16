@@ -24,23 +24,23 @@ The database contains one table per format version, in order to store the corres
 
 ### Table `format1`
 
-| Column Name | Data Type | Constraints | Description |
-|-|-|-|-|
-| userident | CHAR(40) | NOT NULL | A unique identification of player & level. See [§ userident](#userident) |
+| Column Name | Data Type | Constraints | Description
+| - | - | - | -
+| userident | CHAR(40) | NOT NULL | A unique identification of player & level. See [§ userident](#userident)
 | levelid | INT | UNSIGNED NOT NULL | The id of the level.
-| levelversion | TINYINT | UNSIGNED DEFAULT 1 | Version number of the level. |
-| practice | BIT | DEFAULT 0 | If the death was done in practice. |
-| x | FLOAT(10,2) | NOT NULL | The x-position of the player at the time of death. |
-| y | FLOAT(10,2) | NOT NULL | The y-position of the player at the time of death. |
+| levelversion | TINYINT | UNSIGNED DEFAULT 1 | Version number of the level.
+| practice | BIT | DEFAULT 0 | If the death was done in practice.
+| x | FLOAT(10,2) | NOT NULL | The x-position of the player at the time of death.
+| y | FLOAT(10,2) | NOT NULL | The y-position of the player at the time of death.
 | percentage | SMALLINT | UNSIGNED NOT NULL | For normal levels, the percentage of the player 0-100, and 101 for a level finish.<br>For platformer levels, the time of death in seconds.
 
 ### Table `format2`
 
-| Column Name | Data Type | Constraints | Description |
-|-|-|-|-|
-| ... | ... | ... | Identical to `format1`, with the addition of: |
-| coins | TINYINT | DEFAULT 0 | Bitfield:<br>`1 << 0` = 1st coin,<br>`1 << 1` = 2nd coin,<br>`1 << 2` = 3rd coin. |
-| itemdata | DOUBLE | DEFAULT 0 | The value of item 0 at the time of death. Can be used by level creators to encode specific information about the player. |
+| Column Name | Data Type | Constraints | Description
+| - | - | - | -
+| ... | ... | ... | Identical to `format1`, with the addition of:
+| coins | TINYINT | DEFAULT 0 | Bitfield:<br>`1 << 0` = 1st coin,<br>`1 << 1` = 2nd coin,<br>`1 << 2` = 3rd coin.
+| itemdata | DOUBLE | DEFAULT 0 | The value of item 0 at the time of death. Can be used by level creators to encode specific information about the player.
 
 When a player finishes the level, an entry with `percentage = 100` is added. Although this is not a death in the sense of the word, it serves an analytical purpose for detecting if a given player (based on `userident`) has ended up beating the level, as well as discovering potential unintended secret ways.
 
@@ -110,7 +110,7 @@ Parameter(s):
 
 Delivers (`text/csv`):
 > `userident,levelversion,practice,x,y,percentage`
-> `string,int,0 or 1,float,float,int`
+> `string,int,boolean,float,float,int`
 > `...`
 
 See [§ Table DEATHS](#table-format1) for information on each property.
@@ -178,20 +178,20 @@ v1.4.0 is the first version to replace a set of settings with a new way to contr
 
 Changed: Use local deaths (boolean) -> Use local death (enum)
 
-| Old Value | New Value |
-|-|-|
-| `false` | "Never" |
-| | "Demons only" |
-| `true` | "Always |
+| Old Value | New Value
+| - | -
+| `false` | "Never"
+| | "Demons only"
+| `true` | "Always
 
 Changed: Always show Markers & Markers in Practice -> When to draw in normal mode & "-" practice mode
 
-| Always show Markers | Markers in Practice | When to draw in normal mode | "-" practice mode |
-|-|-|-|-|
-| `false` | `false` | "On Death" | "Never" |
-| `false` | `true` | "On Death" | "On Death" |
-| `true` | `false` | "Always" | "Never" |
-| `true` | `true` | "Always" | "Always" |
+| Always show Markers | Markers in Practice | When to draw in normal mode | "-" practice mode
+| - | - | - | -
+| `false` | `false` | "On Death" | "Never"
+| `false` | `true` | "On Death" | "On Death"
+| `true` | `false` | "Always" | "Never"
+| `true` | `true` | "Always" | "Always"
 
 ## Local Deaths
 
@@ -201,12 +201,14 @@ They are formatted similar to **CSV**, storing a specific order of data points a
 
 Lines may contain 2 or 3 (for regular markers) or 5 or 6 (for ghost markers) values. 3 and 6 contain an extra value at the end for **percentage**, only if the level is a normal mode level.
 
-Values on regular markers:
+**Values on regular markers:**
+
 - x-Position
 - y-Position
 - (Percentage)
 
-Values on ghost markers:
+**Values on ghost markers:**
+
 - x-Position
 - y-Position
 - Rotation

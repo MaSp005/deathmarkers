@@ -1,6 +1,6 @@
 services:
   deathmarkers:
-    build: .
+    image: codeberg.org/masp005/deathmarkers:latest
     restart: always
     ports:
       - "8048:8048"
@@ -17,14 +17,14 @@ services:
     ports:
       - "11211:11211"
 
-  adminer:
-    image: docker.io/library/adminer
-    restart: always
-    ports:
-      - "8080:8080"
-    depends_on:
-      postgres:
-        condition: service_healthy
+  # adminer:
+  #   image: docker.io/library/adminer
+  #   restart: always
+  #   ports:
+  #     - "8080:8080"
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
 
   postgres:
     image: docker.io/library/postgres:18

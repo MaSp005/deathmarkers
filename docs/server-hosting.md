@@ -1,0 +1,78 @@
+# DeathMarkers Server Hosting for a GDPS
+
+## Quick Setup
+
+```sh
+curl -sSfo docker-compose.yml https://codeberg.org/masp005/deathmarkers/raw/branch/rs-server/server/docker-compose.yml.template
+docker compose up deathmarkers
+```
+
+## Reverse Proxies
+
+The DeathMarkers server only cares about the paths `/list`, `/analysis` and `/submit` and sends a generic info message on the root path `/`. It's intended to be served from a reverse proxy, which you can additionally use to move it to a deeper parent path. For example, it's viable to proxy `//your.gdps.net/deathmarkers/` to the server. You don't need a special subdomain for DeathMarkers.
+
+**Example partial Caddyfile:**
+
+To send unused paths to your own configuration:
+
+```caddyfile
+your.gdps.net {
+  handle /list {
+    reverse_proxy deathmarkers:8048
+  }
+  handle /analysis {
+    reverse_proxy deathmarkers:8048
+  }
+  handle /submit {
+    reverse_proxy deathmarkers:8048
+  }
+  # ...
+}
+```
+
+Or to nest DeathMarkers in its own sub-path:
+
+```caddyfile
+your.gdps.net {
+  handle_path /deathmarkers {
+    handle /list {
+      reverse_proxy deathmarkers:8048
+    }
+    handle /analysis {
+      reverse_proxy deathmarkers:8048
+    }
+    handle /submit {
+      reverse_proxy deathmarkers:8048
+    }
+  }
+  # ...
+}
+```
+
+Remember to add the DeathMarkers server (ideally, only the `deathmarkers` service) to an external network that includes your central reverse proxy:
+
+```yml
+services:
+  deathmarkers:
+    # ...
+    networks:
+      - your_proxy_network
+  # ...
+networks:
+  your_proxy_network:
+    external: true
+```
+
+## Configuration
+
+The server can be configured with environment variables:
+
+| Variable | Behaviour | Default
+| - | - | -
+| `LISTEN_ADDRESS` | Sets the address the server listens to | `0.0.0.0:8048`
+| `DATABASE_URL` | URL to connect to a postgres instance with | `postgres://postgres/deathmarkers`
+| `MEMCACHED_URL` | Optional, URL to connect to memcached with | *unset*
+| `EXCLUDE` | Comma separated list of level IDs for which to ignore submissions | *empty string*
+| `ALLOWED_GDPS` | Discards actions not associated with this GDPS | `https://www.boomlings.com/database` (the official server)
+
+You can also specify the command line argument `--no-salt` to disable salting useridents again in `/analysis`. This is primarily for reproducibility, and may save a little bit of performance for such calls, but is not recommended for production deployments.

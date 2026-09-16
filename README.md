@@ -35,3 +35,7 @@ DeathMarkers is installed through [Geode](https://geode-sdk.org/), the mod can b
 The mod makes use of your *username and user ID* to create an identifier for you. **This identifier can not be traced back to you**; it is unique to you for the purpose of grouping together attempts (/deaths) that were from the same player. Your identifier is *different* for every level you play, so your deaths **cannot be grouped together across levels**, your account cannot be traced back from a given death, and your specific deaths cannot be determined by anybody.
 
 Extensive documentation of how this works can be found in [doc.md](./docs/doc.md).
+
+## Private Servers
+
+The official server at <https://deathmarkers.lol>, which is used by the mod by default, only serves the official GD Server (`https://www.boomlings.com/database`). To prevent collisions between levels across servers, if you're using a different GDPS, your requests will be denied. It is encouraged for operators of a public GDPS to host their own DeathMarkers server. [See instructions here](./docs/server-hosting.md).
