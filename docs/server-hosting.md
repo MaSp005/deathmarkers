@@ -75,4 +75,6 @@ The server can be configured with environment variables:
 | `EXCLUDE` | Comma separated list of level IDs for which to ignore submissions | *empty string*
 | `ALLOWED_GDPS` | Discards actions not associated with this GDPS | `https://www.boomlings.com/database` (the official server)
 
+Specifically `DATABASE_URL` can additionally be further populated with the variables `DATABASE_{USER,PASSWORD,HOST,NAME}` for values that cannot be expressed in a connection URL (e.g. if the password contains [reserved characters](https://www.rfc-editor.org/info/rfc3986/#section-2.2), and you don't want to percent-encode it)
+
 You can also specify the command line argument `--no-salt` to disable salting useridents again in `/analysis`. This is primarily for reproducibility, and may save a little bit of performance for such calls, but is not recommended for production deployments.

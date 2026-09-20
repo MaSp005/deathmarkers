@@ -19,9 +19,7 @@ pub fn make_userident(playername: &str, userid: u64, levelid: u64) -> Sha1Result
 }
 
 pub fn is_sha1(s: &str) -> bool {
-    s.len() == SHA1_LENGTH * 2
-        && s.chars()
-            .all(|c: char| c.is_ascii_hexdigit())
+    s.len() == SHA1_LENGTH * 2 && s.chars().all(|c: char| c.is_ascii_hexdigit())
 }
 
 pub fn stringify_digest(digest: Sha1Result) -> String {

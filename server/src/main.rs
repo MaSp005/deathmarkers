@@ -12,7 +12,8 @@ use fetch::memcache::MemcachedFetcher;
 use fetch::{transform_to_csv_analysis, transform_to_csv_list};
 use params::*;
 use sha1::{Digest, Sha1};
-use std::{collections::HashMap, env, sync::Arc};
+use sqlx::postgres::PgConnectOptions;
+use std::{collections::HashMap, env, str::FromStr, sync::Arc};
 use tokio::net::TcpListener;
 
 mod data;
@@ -26,7 +27,27 @@ type ServerState = (FetcherArc, Arc<Vec<u32>>, String);
 #[tokio::main]
 async fn main() {
     let bind_addr = env::var("LISTEN_ADDRESS").unwrap_or("0.0.0.0:8048".to_owned());
-    let db_url = env::var("DATABASE_URL").expect("DATABASE_URL must be set");
+    let db_cfg = {
+        let db_url = env::var("DATABASE_URL");
+        let mut c = if let Ok(u) = db_url {
+            PgConnectOptions::from_str(&u).expect("DATABASE_URL not correctly formatted.")
+        } else {
+            PgConnectOptions::new()
+        };
+        if let Ok(user) = env::var("DATABASE_USER") {
+            c = c.username(&user);
+        }
+        if let Ok(password) = env::var("DATABASE_PASSWORD") {
+            c = c.password(&password);
+        }
+        if let Ok(host) = env::var("DATABASE_HOST") {
+            c = c.host(&host);
+        }
+        if let Ok(name) = env::var("DATABASE_NAME") {
+            c = c.database(&name);
+        }
+        c
+    };
     let mc_url = env::var("MEMCACHED_URL");
     let exclude = env::var("EXCLUDE")
         .unwrap_or("".to_owned())
@@ -41,7 +62,7 @@ async fn main() {
     let gdps = env::var("ALLOWED_GDPS").unwrap_or("https://www.boomlings.com/database".to_owned());
 
     let fetcher: FetcherArc = {
-        let db_fetcher = DatabaseFetcher::new(&db_url, do_salt).await;
+        let db_fetcher = DatabaseFetcher::new(db_cfg, do_salt).await;
         if let Ok(mc_url) = mc_url {
             Arc::new(MemcachedFetcher::new(mc_url, db_fetcher))
         } else {

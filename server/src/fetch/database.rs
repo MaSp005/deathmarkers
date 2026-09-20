@@ -7,6 +7,7 @@ use crate::{
 };
 use async_trait::async_trait;
 use bytes::Bytes;
+use sqlx::postgres::PgConnectOptions;
 use sqlx::{PgPool, postgres::PgPoolOptions, query, raw_sql};
 use std::iter::repeat_n;
 
@@ -17,10 +18,10 @@ pub struct DatabaseFetcher {
     salt: bool,
 }
 impl DatabaseFetcher {
-    pub async fn new(url: &str, salt: bool) -> Self {
+    pub async fn new(opts: PgConnectOptions, salt: bool) -> Self {
         println!("Connecting to the database...");
         let pool = PgPoolOptions::new()
-            .connect(url)
+            .connect_with(opts)
             .await
             .expect("Failed to connect to DB");
         raw_sql(SCHEMA).execute(&pool).await.expect("Schema failed");
@@ -77,12 +78,9 @@ impl Fetcher for DatabaseFetcher {
     ) -> Result<(), WrappedError> {
         let qs = metadata.get_insert_query();
 
-        let userident: Vec<String> = repeat_n(metadata.userident.clone(), deaths.len())
-            .collect();
-        let levelid: Vec<i32> = repeat_n(metadata.level_id as i32, deaths.len())
-            .collect();
-        let levelversion: Vec<i16> = repeat_n(metadata.levelversion as i16, deaths.len())
-            .collect();
+        let userident: Vec<String> = repeat_n(metadata.userident.clone(), deaths.len()).collect();
+        let levelid: Vec<i32> = repeat_n(metadata.level_id as i32, deaths.len()).collect();
+        let levelversion: Vec<i16> = repeat_n(metadata.levelversion as i16, deaths.len()).collect();
         let practice: Vec<bool> = deaths.iter().map(|d| d.practice).collect();
         let x: Vec<f64> = deaths.iter().map(|d| d.x as f64).collect();
         let y: Vec<f64> = deaths.iter().map(|d| d.y as f64).collect();
