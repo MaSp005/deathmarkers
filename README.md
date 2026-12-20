@@ -1,3 +1,38 @@
+> [!WARNING]
+> **DeathMarkers has ceased development.** Update 2.209 to the vanilla game has implemented the same features. This mod will not be updated to said version and the official server is no longer online. A standalone hostable server is available for GDPS running on older versions where the client mod is available. See [the self-hosting documentation](docs/server-hosting).
+
+It's been an honor to provide this mod for the community and I'm very grateful for my mod to have made such an impact as to get integrated into vanilla. (Though it's a shame Rob didn't contact or even credit the creators of the mods he implemented)
+
+<details>
+  <summary><strong>Repository Structure for forks</strong></summary>
+
+**Documentation**
+
+| Directory | Contents
+| - | -
+| `docs` | Documentation
+| `pdns` | Paint.net project files for images
+| `previews` | Preview Images (grabbed by [Mod Previews](https://geode-sdk.org/mods/cheeseworks.modpreviews))
+
+**Sub-Projects**
+
+| Directory | Contents
+| - | -
+| `guide` | Resources for building the Web Guide (TypeScript)
+| `server` | Everything concerning the server (Rust)
+
+**Mod Files**
+
+| Directory | Contents
+| - | -
+| `.` | Mod & CMake Data
+| `src` | C++ Source Files
+| `resources` | Images for the mod
+
+</details>
+
+---
+
 <p align="center"><img src="./logo.png" width="120" alt="Logo"></p>
 <h1 align="center">DeathMarkers</h1>
 <div align="center">

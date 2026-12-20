@@ -3,7 +3,7 @@
 ## Quick Setup
 
 ```sh
-curl -sSfo docker-compose.yml https://codeberg.org/masp005/deathmarkers/raw/branch/rs-server/server/docker-compose.yml.template
+curl -sSfo docker-compose.yml https://raw.githubusercontent.com/MaSp005/deathmarkers/refs/heads/main/server/docker-compose.yml.template
 docker compose up deathmarkers
 ```
 
@@ -62,6 +62,10 @@ networks:
   your_proxy_network:
     external: true
 ```
+
+## Setting up the client
+
+Players on your GDPS need to change DeathMarker's Server URL to one over which your server is reachable. In the above examples, that would be `https://your.gdps.net/` and `https://your.gdps.net/deathmarkers/`, respectively.
 
 ## Configuration
 

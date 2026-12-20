@@ -1,4 +1,4 @@
-FROM rust:1.98 AS builder
+FROM rust:1.100 AS builder
 WORKDIR /usr/src/server
 COPY . .
 RUN cargo install --path .
@@ -15,7 +15,7 @@ ARG CREATED
 ARG REVISION
 
 LABEL org.opencontainers.image.url="https://deathmarkers.lol/"
-LABEL org.opencontainers.image.source="https://codeberg.org/masp005/deathmarkers"
+LABEL org.opencontainers.image.source="https://github.com/masp005/deathmarkers"
 LABEL org.opencontainers.image.title="DeathMarkers"
 LABEL org.opencontainers.image.description="GD death collection server"
 LABEL org.opencontainers.image.authors="MaSp005 <hi@masp005.dev>"
