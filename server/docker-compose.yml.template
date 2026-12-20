@@ -2,8 +2,8 @@ services:
   deathmarkers:
     image: ghcr.io/masp005/deathmarkers:latest
     restart: always
-    ports:
-      - "8048:8048"
+    # ports:
+    #   - "8048:8048"
     depends_on:
       - postgres
       - memcached
@@ -16,13 +16,13 @@ services:
   memcached:
     image: docker.io/library/memcached:1-alpine
 
-  adminer:
-    image: docker.io/library/adminer
-    restart: always
-    ports:
-      - "8080:8080"
-    depends_on:
-      - postgres
+  # adminer:
+  #   image: docker.io/library/adminer
+  #   restart: always
+  #   ports:
+  #     - "8080:8080"
+  #   depends_on:
+  #     - postgres
 
   postgres:
     image: docker.io/library/postgres:18
